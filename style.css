@@ -145,10 +145,10 @@ html.has-glass-cursor * {
 }
 
 /* "see details" (Projects page) reuses the Scroll pill's shape but reads
-   lowercase and always white, regardless of light/dark mode. */
+   lowercase — color still follows --ink from the base rule, so it's black
+   in light mode and white in dark mode, same as "Scroll". */
 .glass-cursor.is-details .glass-cursor__label {
   text-transform: none;
-  color: #fff;
 }
 
 @media (pointer: coarse) {
@@ -765,9 +765,9 @@ a.projects__slide[href="project-catalogo.html"] img {
      shared implementation via Pointer Events, which unify mouse and touch)
      — just a smaller stage, and touch-action:none so a drag here is read
      as carousel input instead of the browser trying to pan/scroll the
-     page with it. Desktop overlays the two tags at the screen edges either
-     side of the stage; there's no room for that on phone/tablet widths, so
-     both tags just stack centered below the image instead. */
+     page with it. Desktop shows both the project name and its category
+     flanking the stage; on phone/tablet only the name stays, centered
+     below the image — the category tag is dropped for space. */
   .projects__glass-title {
     display: none;
   }
@@ -787,6 +787,10 @@ a.projects__slide[href="project-catalogo.html"] img {
     font-size: 0.9rem;
     margin-top: 1rem;
     flex: 0 0 auto;
+  }
+
+  .projects__tag--right {
+    display: none;
   }
 
   .projects__stage {

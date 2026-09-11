@@ -61,7 +61,14 @@
   var idleTimeout = null;
 
   var RADIUS = 620; // px — cylinder radius; bigger = flatter/slower curve
-  var ANGLE_PER_STEP = 34; // deg — rotation between two adjacent projects
+  // Desktop keeps the wider spacing it always had; phone/tablet gets a
+  // tighter one so a sliver of the project above and below the centered
+  // one peeks in — recomputed on resize since a window can cross the
+  // breakpoint without a reload.
+  function getAngleStep() {
+    return window.innerWidth <= 1024 ? 22 : 34;
+  }
+  var ANGLE_PER_STEP = getAngleStep(); // deg — rotation between two adjacent projects
   var MAX_VISIBLE_ANGLE = 95; // beyond this the card is edge-on/behind and hidden
 
   function mod(n, m) {
@@ -162,8 +169,12 @@
 
   // setPointerCapture (above) re-targets the click that follows a pointerup
   // to the viewport itself in some browsers, so the <a>'s own click never
-  // fires there — navigation is done here by hand instead, using
-  // elementFromPoint (unaffected by capture) to find the real target.
+  // fires there — navigation is done here by hand instead. A tap always
+  // means "open the project currently facing forward" (the one the tags
+  // are already showing), by index rather than elementFromPoint: while a
+  // pointer is captured, some browsers hit-test back to the capturing
+  // element itself instead of the real thing under the finger, which made
+  // elementFromPoint silently resolve to nothing and taps do nothing.
   viewport.addEventListener("pointerup", function (e) {
     // A finger never stays as still as a mouse cursor while tapping — 6px
     // was tuned for mouse precision and made almost every real touch tap
@@ -173,8 +184,7 @@
     var wasClick = isDragging && dragMoved <= clickThreshold;
     endDrag();
     if (wasClick) {
-      var el = document.elementFromPoint(e.clientX, e.clientY);
-      var slideEl = el && el.closest && el.closest(".projects__slide");
+      var slideEl = slides[activeIndex()];
       if (slideEl) window.location.href = slideEl.getAttribute("href");
     }
   });
@@ -208,7 +218,9 @@
   );
 
   window.addEventListener("resize", function () {
+    ANGLE_PER_STEP = getAngleStep();
     measure();
+    layout();
   });
 
   measure();

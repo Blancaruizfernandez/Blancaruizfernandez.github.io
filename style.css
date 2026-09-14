@@ -584,6 +584,18 @@ body.dark-mode .status-badge__icon {
   height: 300px;
 }
 
+/* This one's a real transparent PNG (a t-shirt mockup with lots of empty
+   canvas around it, not a full-bleed photo) — cover was cropping into the
+   shirt itself, and the base class's paper-colored background fill was
+   papering over its actual transparency. contain shows the whole thing
+   uncropped, no background so the transparency reads as transparency.
+   Sizing comes from the shared --wide class in the markup (same box every
+   other --wide image in the flow uses) rather than a one-off size here. */
+img[src*="PK_MK_FR_TEE"] {
+  object-fit: contain;
+  background-color: transparent;
+}
+
 @media (max-width: 576px) {
   .image-flow__media {
     width: 230px;
@@ -795,8 +807,26 @@ a.projects__slide[href="project-catalogo.html"] img {
 
   .projects__stage {
     order: 1;
-    width: 80vw;
-    height: 60vw;
+    width: 90vw;
+    height: 68vw;
+    /* projects-slider.js stacks the active slide and its neighbors with
+       plain translateY (see layoutMobile()) — this is what actually clips
+       the neighbors down to a thin peek at the top/bottom edge instead of
+       showing them at full size. */
+    overflow: hidden;
+  }
+
+  /* Switching this to cover (like the other slides) cropped real content
+     off the sides — same problem the desktop comment above describes, just
+     now happening on mobile too. Keeping contain (inherited) avoids that;
+     what actually needed fixing is the transparent margin contain leaves
+     around the photo — on desktop that just reads as page background, but
+     here the next/previous project is stacked directly behind every slide
+     (not the page), so that same transparent margin let it peek through
+     instead. A plain white fill behind the photo covers that without
+     touching the photo's own size or cropping it. */
+  a.projects__slide[href="project-catalogo.html"] img {
+    background-color: #fff;
   }
 }
 

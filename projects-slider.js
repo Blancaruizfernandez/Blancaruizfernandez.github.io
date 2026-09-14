@@ -43,13 +43,14 @@
     rollText(tagRight, active.dataset.right || "");
   }
 
-  // Infinite vertical loop + cylinder rotation — one shared implementation
-  // for every screen size. It's driven by Pointer Events, which already
-  // unify mouse and touch input, so a finger drag on mobile runs the exact
-  // same rotation/inertia/snap logic as a mouse drag on desktop; only the
-  // stage's own CSS size differs (smaller box on narrow screens).
+  // Desktop: infinite vertical loop + cylinder rotation. Phone/tablet: a
+  // simpler straight vertical stack (no 3D) — see layoutMobile() below for
+  // why. Both share the same Pointer Events drag/tap handling, so a finger
+  // drag on mobile still drives the same inertia/snap logic a mouse drag
+  // does on desktop; only how a slide's position gets turned into CSS
+  // differs.
 
-  var step = 0; // pixel distance from one slide's top to the next
+  var step = 0; // px distance from one slide's "position" to the next
   var current = 0; // smoothed scroll position (unbounded, wraps visually)
   var target = 0; // raw input accumulation (also unbounded)
   var lastActiveIndex = -1;
@@ -61,29 +62,44 @@
   var idleTimeout = null;
 
   var RADIUS = 620; // px — cylinder radius; bigger = flatter/slower curve
-  // Desktop keeps the wider spacing it always had; phone/tablet gets a
-  // tighter one so a sliver of the project above and below the centered
-  // one peeks in — recomputed on resize since a window can cross the
-  // breakpoint without a reload.
-  function getAngleStep() {
-    return window.innerWidth <= 1024 ? 22 : 34;
-  }
-  var ANGLE_PER_STEP = getAngleStep(); // deg — rotation between two adjacent projects
+  var ANGLE_PER_STEP = 34; // deg — rotation between two adjacent projects (desktop only)
   var MAX_VISIBLE_ANGLE = 95; // beyond this the card is edge-on/behind and hidden
+
+  function isMobileLayout() {
+    return window.innerWidth <= 1024;
+  }
 
   function mod(n, m) {
     return ((n % m) + m) % m;
   }
 
   function measure() {
-    step = slides[0].getBoundingClientRect().height;
+    if (isMobileLayout()) {
+      // The cylinder version measures a slide's own (transformed) box,
+      // which works there because that transform is what's being solved
+      // for. The mobile stack instead measures the stage itself — fixed,
+      // untransformed — so "one step" always means "one stage-height",
+      // regardless of what any individual slide's current CSS looks like.
+      var stageEl = document.querySelector(".projects__stage");
+      step = stageEl ? stageEl.getBoundingClientRect().height : 0;
+    } else {
+      step = slides[0].getBoundingClientRect().height;
+    }
+  }
+
+  function layout() {
+    if (isMobileLayout()) {
+      layoutMobile();
+    } else {
+      layoutDesktop();
+    }
   }
 
   // Each slide is a card on the surface of a cylinder: the active one faces
   // the viewer flat (angle 0), and as the scroll position moves it rotates
   // out of frame on the X axis while receding in Z — that curling-away
   // motion is what reads as "cylindrical" rather than a straight scroll.
-  function layout() {
+  function layoutDesktop() {
     var totalHeight = step * count;
     slides.forEach(function (slide, i) {
       var raw = i * step - current;
@@ -97,6 +113,41 @@
       slide.style.opacity = visible ? String(Math.max(0, 1 - Math.abs(angle) / MAX_VISIBLE_ANGLE)) : "0";
       slide.style.pointerEvents = visible ? "auto" : "none";
       slide.style.zIndex = String(1000 - Math.round(Math.abs(angle)));
+    });
+  }
+
+  // Straight vertical stack, clipped by .projects__stage's own
+  // overflow:hidden: the active slide fills the stage; its neighbors sit
+  // almost exactly one stage-height away, so only a thin "peek" strip
+  // (whatever's left after subtracting peek from a full stage-height)
+  // crosses into the visible box — the bottom edge of the one above, the
+  // top edge of the one below. Deliberately not a reuse of the desktop
+  // cylinder's rotateX/translateZ math: that math's apparent size depends
+  // on fixed-px RADIUS/perspective values interacting with the stage's own
+  // size, which made the "just a sliver" amount swing from fine to
+  // invisible across different real phone screens. Plain translateY here
+  // is a direct, size-independent percentage of the stage, so it looks the
+  // same on every device.
+  function layoutMobile() {
+    var stageEl = document.querySelector(".projects__stage");
+    if (!stageEl) return;
+    var stageHeight = stageEl.getBoundingClientRect().height;
+    var peek = Math.max(24, stageHeight * 0.12);
+    var spacing = stageHeight - peek;
+
+    var totalHeight = step * count;
+    slides.forEach(function (slide, i) {
+      var raw = i * step - current;
+      var wrapped = mod(raw + totalHeight / 2, totalHeight) - totalHeight / 2;
+      var diff = step ? wrapped / step : 0;
+      var within = Math.abs(diff) <= 1.4;
+      slide.style.left = "0";
+      slide.style.top = "0";
+      slide.style.transform = "translateY(" + (diff * spacing) + "px)";
+      slide.style.display = within ? "block" : "none";
+      slide.style.opacity = "1";
+      slide.style.pointerEvents = Math.abs(diff) < 0.5 ? "auto" : "none";
+      slide.style.zIndex = String(100 - Math.round(Math.abs(diff) * 10));
     });
   }
 
@@ -218,7 +269,6 @@
   );
 
   window.addEventListener("resize", function () {
-    ANGLE_PER_STEP = getAngleStep();
     measure();
     layout();
   });

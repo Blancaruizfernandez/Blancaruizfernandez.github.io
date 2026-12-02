@@ -81,7 +81,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #f2c4dc;outline-offset:3p
 .me,.hint,.date,.tap{mix-blend-mode:multiply;-webkit-mask:var(--speck) 5px 9px/160px;mask:var(--speck) 5px 9px/160px}
 .paper:not(.ko) .x,.paper:not(.ko) .nav button{mix-blend-mode:multiply}
 .nav button{position:relative;z-index:1}.paper .x{z-index:2}
-@media(max-width:600px){.card.rt .face{text-align:right}}
+.card.rt .face{text-align:right}
 @media(max-width:600px){.stage{min-height:520px}.seal{width:48px;height:48px}.tap{top:calc(58% + 34px);font-size:13px}.hint{font-size:14px;padding:0 16px}}
 @media(prefers-reduced-motion:reduce){.face{transition:none}}
 </style>
@@ -161,13 +161,13 @@ function size(){
   const W=stage.clientWidth,H=stage.clientHeight;
   const ew=Math.min(W-32,640,(H*.5)/.62),eh=ew*.62;
   env.style.width=ew+'px';env.style.height=eh+'px';
-  const cw=Math.round(ew*(W<600?.3:.26)),ch=Math.round(cw*1.28);
+  const cw=Math.round(ew*.3),ch=Math.round(cw*1.28);
   env.style.setProperty('--cw',cw+'px');env.style.setProperty('--ch',ch+'px');
   return{ew,eh,cw,ch};
 }
 function targets(){
   const {ew,cw,ch}=size(),W=stage.clientWidth,n=C.length,mid=(n-1)/2;
-  const xm=Math.min(ew/2,W/2-cw*.62-8)*(W<600?.92:.84);return C.map((c,i)=>{const d=(i-mid)/mid;const nar=W<600;return{x:d*xm,y:nar?-ch*.4-Math.abs(d)*ch*.78:-ch*.62+Math.abs(d)**1.6*ch*.14-(c.letter?ch*.08:0),r:d*(nar?7:10),z:c.letter?29:20+Math.round((1-Math.abs(d))*8)}});
+  const xm=Math.min(ew/2,W/2-cw*.62-8)*(W<600?.92:.6);return C.map((c,i)=>{const d=(i-mid)/mid;const nar=true;return{x:d*xm,y:nar?-ch*.4-Math.abs(d)*ch*(W<600?.78:.6):-ch*.62+Math.abs(d)**1.6*ch*.14-(c.letter?ch*.08:0),r:d*(nar?7:10),z:c.letter?29:20+Math.round((1-Math.abs(d))*8)}});
 }
 function place(anim){
   const ts=targets();
@@ -182,7 +182,6 @@ function open(){
   if(anim){G.to('#seal',{scale:1.15,opacity:0,duration:.35,ease:'power2.in'});G.to('#flap',{rotationX:178,duration:.55,ease:'power2.inOut',onComplete:()=>{$('flap').style.zIndex=1}});}
   else{$('flap').style.transform='rotateX(178deg)';$('flap').style.zIndex=1;}
   place(anim);
-  setTimeout(()=>cards[C.findIndex(c=>c.letter)].focus({preventScroll:true}),anim?1200:0);
 }
 function show(i){
   cur=i;const c=C[i],t=T[lang];
@@ -195,8 +194,8 @@ function show(i){
   $('x').onclick=hide;$('pv').onclick=()=>go(-1);$('nx').onclick=()=>go(1);
 }
 function go(d){show((cur+d+C.length)%C.length);paper.scrollIntoView?.({block:'start'});sheet.scrollTop=0;if(G&&!reduce)G.from(paper,{y:20,opacity:0,duration:.3})}
-function pop(i){show(i);sheet.classList.add('on');$('x').focus();if(G&&!reduce)G.from(paper,{y:60,rotation:-3,opacity:0,duration:.45,ease:'power3.out'})}
-function hide(){sheet.classList.remove('on');cards[cur].focus({preventScroll:true})}
+function pop(i){show(i);sheet.classList.add('on');if(G&&!reduce)G.from(paper,{y:60,rotation:-3,opacity:0,duration:.45,ease:'power3.out'})}
+function hide(){sheet.classList.remove('on')}
 $('seal').onclick=open;$('flap').onclick=open;
 wrap.onclick=e=>{const b=e.target.closest('.card');if(b)pop(+b.dataset.i)};
 sheet.onclick=e=>{if(e.target===sheet)hide()};
